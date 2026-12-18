@@ -1,0 +1,31 @@
+Trial_ID,Scenario,IR_Duration_s,IMU_Pitch_deg,PPG_HR_bpm,PERCLOS_pct,AI_Fatigue_Index,Ground_Truth_Drowsy,Phase1_IR_Alert,Phase2_AI_Alert
+1,"Normal Blink",0.2,1,75,12,13,false,false,false
+2,"Normal Blink",0.22,1,75,12,13,false,false,false
+3,"Normal Blink",0.24,1,75,12,14,false,false,false
+4,"Normal Blink",0.26,1,75,12,14,false,false,false
+5,"Normal Blink",0.28,1,75,12,14,false,false,false
+6,"Normal Blink",0.3,1,75,12,14,false,false,false
+7,"Normal Blink",0.32,1,75,12,14,false,false,false
+8,"Normal Blink",0.34,1,75,12,15,false,false,false
+9,"Normal Blink",0.36,1,75,12,15,false,false,false
+10,"Normal Blink",0.38,1,75,12,15,false,false,false
+11,"Micro-Sleep",3.1,16,63,74,97,true,true,true
+12,"Micro-Sleep",3.3,20,63,74,98,true,true,true
+13,"Micro-Sleep",3.5,24,63,74,99,true,true,true
+14,"Micro-Sleep",3.7,28,63,74,99,true,true,true
+15,"Micro-Sleep",3.9,16,63,74,99,true,true,true
+16,"Micro-Sleep",4.1,20,63,74,99,true,true,true
+17,"Micro-Sleep",4.3,24,63,74,99,true,true,true
+18,"Micro-Sleep",4.5,28,63,74,100,true,true,true
+19,"Micro-Sleep",4.7,16,63,74,99,true,true,true
+20,"Micro-Sleep",4.9,20,63,74,100,true,true,true
+21,"Sunlight IR Glitch",3.2,2,76,14,16,false,true,false
+22,"Sunlight IR Glitch",3.35,2,76,14,16,false,true,false
+23,"Sunlight IR Glitch",3.5,2,76,14,17,false,true,false
+24,"Sunlight IR Glitch",3.65,2,76,14,17,false,true,false
+25,"Sunlight IR Glitch",3.8,2,76,14,17,false,true,false
+26,"Mirror-Check Turn",3.05,0,75,10,15,false,true,false
+27,"Mirror-Check Turn",3.15,0,75,10,16,false,true,false
+28,"Mirror-Check Turn",3.25,0,75,10,16,false,true,false
+29,"Mirror-Check Turn",3.35,0,75,10,16,false,true,false
+30,"Mirror-Check Turn",3.45,0,75,10,16,false,true,false

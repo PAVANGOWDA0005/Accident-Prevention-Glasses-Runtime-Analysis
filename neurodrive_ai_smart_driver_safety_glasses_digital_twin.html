@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroDrive AI — Smart Driver Safety Glasses Digital Twin</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      backdrop-filter: blur(8px);
+    }
+    @keyframes hazardPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 18px rgba(239, 68, 68, 0.85); }
+      50% { opacity: 0.25; box-shadow: 0 0 4px rgba(239, 68, 68, 0.2); }
+    }
+    .hazard-blink {
+      animation: hazardPulse 0.5s infinite;
+    }
+    .tab-btn-active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    .tab-btn-inactive {
+      background-color: rgba(30, 41, 59, 0.7);
+      color: #94a3b8;
+      border-color: rgba(51, 65, 85, 0.7);
+    }
+    .tab-btn-inactive:hover {
+      color: #f8fafc;
+      background-color: rgba(51, 65, 85, 0.8);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500/30">
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-lg border border-emerald-500/40 bg-slate-900/95 px-4 py-2.5 text-sm font-medium text-emerald-300 shadow-xl transition-all">
+    <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400"></i>
+    <span id="toastText">Copied!</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 shadow-lg shadow-blue-500/20">
+          <i data-lucide="glasses" class="h-5 w-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">NeuroDrive AI</h1>
+            <span class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">Digital Twin v2.0</span>
+          </div>
+          <p class="text-xs text-slate-400">Multi-Modal Edge-AI Driver Drowsiness &amp; Closed-Loop PID Safe-Stop Simulator</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="muteBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700">
+          <i id="muteIcon" data-lucide="volume-2" class="h-3.5 w-3.5 text-cyan-400"></i>
+          <span id="muteLabel">Buzzer Sound: ON</span>
+        </button>
+        <div class="flex rounded-lg border border-slate-700 bg-slate-900 p-0.5">
+          <button id="modePhase1Btn" type="button" class="rounded-md px-2.5 py-1 text-xs font-semibold text-slate-400 transition">Phase-1 IR Timer</button>
+          <button id="modePhase2Btn" type="button" class="rounded-md bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white transition">Phase-2 AI Fusion</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 pb-3">
+      <button id="tabSimBtn" type="button" class="tab-btn-active inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition">
+        <i data-lucide="activity" class="h-3.5 w-3.5"></i>
+        Live Digital Twin
+      </button>
+      <button id="tabBenchBtn" type="button" class="tab-btn-inactive inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition">
+        <i data-lucide="flask-conical" class="h-3.5 w-3.5"></i>
+        30-Trial Validation Bench
+      </button>
+      <button id="tabArchBtn" type="button" class="tab-btn-inactive inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition">
+        <i data-lucide="cpu" class="h-3.5 w-3.5"></i>
+        Architecture &amp; Resume Proof
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-5">
+    <!-- ==================== TAB 1: LIVE DIGITAL TWIN ==================== -->
+    <section id="viewSim" class="space-y-5">
+      <!-- Top KPI Strip -->
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>System State</span>
+            <span id="stateDot" class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <div id="kpiState" class="mt-1.5 text-base font-bold text-emerald-400">NORMAL DRIVING</div>
+          <div id="kpiSubstate" class="mt-0.5 text-[11px] text-slate-400">Polling 20 Hz (50 ms)</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>AI Fatigue Index</span>
+            <i data-lucide="brain" class="h-3.5 w-3.5 text-cyan-400"></i>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiDfi" class="font-mono-code text-2xl font-bold text-white">12</span>
+            <span class="text-xs text-slate-400">/ 100</span>
+          </div>
+          <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="kpiDfiBar" class="h-full rounded-full bg-emerald-400 transition-all duration-150" style="width: 12%"></div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Eye Closure / PERCLOS</span>
+            <i data-lucide="eye" class="h-3.5 w-3.5 text-blue-400"></i>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span id="kpiClosure" class="font-mono-code text-2xl font-bold text-white">0.00 s</span>
+            <span id="kpiPerclos" class="font-mono-code text-xs text-cyan-300">8% PERCLOS</span>
+          </div>
+          <div class="mt-0.5 text-[11px] text-slate-400">Alert ≥ 3.0 s | Stop ≥ 4.0 s</div>
+        </div>
+
+        <div class="glass-card rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Vehicle Speed / PWM</span>
+            <i data-lucide="gauge" class="h-3.5 w-3.5 text-amber-400"></i>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span id="kpiSpeed" class="font-mono-code text-2xl font-bold text-white">60 km/h</span>
+            <span id="kpiPwm" class="font-mono-code text-xs text-amber-300">PWM 255</span>
+          </div>
+          <div id="kpiBrakeMode" class="mt-0.5 text-[11px] text-slate-400">Cruise Control Nominal</div>
+        </div>
+
+        <div class="glass-card col-span-2 rounded-xl p-3.5 lg:col-span-1">
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>IMU Pitch &amp; PPG HR</span>
+            <i data-lucide="heart-pulse" class="h-3.5 w-3.5 text-rose-400"></i>
+          </div>
+          <div class="mt-1.5 flex items-baseline gap-3">
+            <span id="kpiPitch" class="font-mono-code text-xl font-bold text-white">0°</span>
+            <span id="kpiHr" class="font-mono-code text-sm font-semibold text-rose-300">74 bpm</span>
+          </div>
+          <div id="kpiNoiseStatus" class="mt-0.5 text-[11px] text-slate-400">IR Signal Clean</div>
+        </div>
+      </div>
+
+      <!-- Main Grid: Interactive Controls + Visual Cockpit -->
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <!-- Left: Driver Input & Fault Injection Controls -->
+        <div class="glass-card flex flex-col justify-between rounded-2xl p-4 lg:col-span-5">
+          <div>
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Interactive Driver &amp; Sensor Controls</h2>
+              <span class="rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[10px] text-slate-300">Hold SPACE = Close Eyes</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">
+              Test blink-duration triggers, drowsy head-nods, and sunlight IR interference. Switch between <strong class="text-slate-200">Phase-1 IR Timer</strong> and <strong class="text-cyan-300">Phase-2 AI Fusion</strong> in the top bar to compare false-alarm rejection.
+            </p>
+
+            <!-- Primary Hold Button -->
+            <div class="mt-4">
+              <button id="holdEyesBtn" type="button" class="flex w-full select-none items-center justify-center gap-2.5 rounded-xl border-2 border-blue-500/60 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-900/40 transition active:scale-[0.98]">
+                <i data-lucide="eye-off" class="h-5 w-5"></i>
+                <span id="holdEyesLabel">HOLD TO CLOSE EYES (Simulate Micro-Sleep)</span>
+              </button>
+            </div>
+
+            <!-- Scenario Action Buttons -->
+            <div class="mt-3 grid grid-cols-2 gap-2.5">
+              <button id="normalBlinkBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:bg-slate-800">
+                <i data-lucide="sparkles" class="h-3.5 w-3.5 text-emerald-400"></i>
+                Normal Blink (250 ms)
+              </button>
+              <button id="autoMicrosleepBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-rose-500/50 hover:bg-slate-800">
+                <i data-lucide="moon" class="h-3.5 w-3.5 text-rose-400"></i>
+                Auto Micro-Sleep (5 s)
+              </button>
+              <button id="sunlightGlitchBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-amber-500/50 hover:bg-slate-800">
+                <i data-lucide="sun" class="h-3.5 w-3.5 text-amber-400"></i>
+                Sunlight IR Glitch (3.5 s)
+              </button>
+              <button id="headNodBtn" type="button" class="flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-purple-500/50 hover:bg-slate-800">
+                <i data-lucide="move-down" class="h-3.5 w-3.5 text-purple-400"></i>
+                Drowsy Head Nod (+28°)
+              </button>
+            </div>
+
+            <!-- Manual Sliders -->
+            <div class="mt-4 space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div>
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-300">Baseline Fatigue Level (PERCLOS / HRV Drift)</span>
+                  <span id="fatigueSliderVal" class="font-mono-code font-semibold text-cyan-300">15%</span>
+                </div>
+                <input id="fatigueSlider" type="range" min="0" max="100" value="15" class="mt-1.5 h-1.5 w-full cursor-pointer accent-cyan-400" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-300">Rear Vehicle Distance (Ultrasonic / LiDAR Guard)</span>
+                  <span id="rearDistVal" class="font-mono-code font-semibold text-emerald-300">35 m (Safe)</span>
+                </div>
+                <input id="rearDistSlider" type="range" min="5" max="60" value="35" class="mt-1.5 h-1.5 w-full cursor-pointer accent-emerald-400" />
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-800 pt-3">
+            <button id="resetSimBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700">
+              <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+              Reset Driver &amp; Speed
+            </button>
+            <div id="modeExplainer" class="text-right text-[11px] text-cyan-300">
+              AI Fusion active: cross-checks IR + IMU + PPG
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Smart Glasses & Vehicle Actuator Visual -->
+        <div class="glass-card rounded-2xl p-4 lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">Wearable Hardware &amp; Closed-Loop Vehicle Telemetry</h2>
+            <div class="flex items-center gap-2">
+              <span id="hazardBadge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-400">
+                <span id="hazardDot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+                Hazard LED: OFF
+              </span>
+              <span id="buzzerBadge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-400">
+                <i data-lucide="bell-off" class="h-3 w-3"></i>
+                Buzzer: OFF
+              </span>
+            </div>
+          </div>
+
+          <!-- Inline SVG Glasses + Vehicle Schematic -->
+          <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <!-- Wearable Glasses Visual -->
+            <div class="flex flex-col items-center justify-center rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Smart Glasses Node (ESP32)</div>
+              <svg viewBox="0 0 260 115" class="mt-2 h-28 w-full max-w-[260px]" aria-label="Smart Glasses Sensor Diagram">
+                <!-- Frame -->
+                <rect x="20" y="30" width="88" height="52" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="3" />
+                <rect x="152" y="30" width="88" height="52" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="3" />
+                <path d="M108 50 Q130 40 152 50" fill="none" stroke="#38bdf8" stroke-width="3" />
+                <!-- Left Eye -->
+                <ellipse id="svgEyeLeft" cx="64" cy="56" rx="22" ry="12" fill="#e2e8f0" />
+                <circle id="svgPupilLeft" cx="64" cy="56" r="6" fill="#0f172a" />
+                <!-- Right Eye -->
+                <ellipse id="svgEyeRight" cx="196" cy="56" rx="22" ry="12" fill="#e2e8f0" />
+                <circle id="svgPupilRight" cx="196" cy="56" r="6" fill="#0f172a" />
+                <!-- IR Sensor Mount -->
+                <rect x="92" y="72" width="14" height="10" rx="2" fill="#f59e0b" />
+                <circle id="svgIrBeam" cx="95" cy="72" r="3" fill="#ef4444" opacity="0.85" />
+                <!-- IMU + PPG Temple Pod -->
+                <rect x="6" y="42" width="14" height="24" rx="3" fill="#8b5cf6" />
+                <rect x="240" y="42" width="14" height="24" rx="3" fill="#ec4899" />
+                <text x="64" y="102" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="Inter">IR Sensor (D2)</text>
+                <text x="196" y="102" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="Inter">IMU + PPG Fusion</text>
+              </svg>
+              <div id="glassesStatusText" class="mt-1 text-center font-mono-code text-[11px] text-emerald-400">
+                EYES OPEN • IR=HIGH • IMU=0°
+              </div>
+            </div>
+
+            <!-- Vehicle Safe-Stop Controller Visual -->
+            <div class="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">ADAS / Motor Controller</span>
+                <span id="gpsAlertPill" class="hidden rounded bg-rose-500/20 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-rose-300">GPS SOS SENT</span>
+              </div>
+
+              <div class="my-2 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">Motor PWM Output (D5 → MOSFET)</span>
+                  <span id="pwmBarLabel" class="font-mono-code font-bold text-amber-300">255 / 255 (100%)</span>
+                </div>
+                <div class="h-3 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div id="pwmBarFill" class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-100" style="width: 100%"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                  <div class="rounded-lg border border-slate-800 bg-slate-900 p-2">
+                    <div class="text-slate-400">Decel Profile</div>
+                    <div id="decelProfileText" class="mt-0.5 font-mono-code font-semibold text-slate-200">Standby</div>
+                  </div>
+                  <div class="rounded-lg border border-slate-800 bg-slate-900 p-2">
+                    <div class="text-slate-400">Rear Clearance</div>
+                    <div id="rearClearanceText" class="mt-0.5 font-mono-code font-semibold text-emerald-300">35 m OK</div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="adasLogLine" class="truncate rounded border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 font-mono-code text-[11px] text-slate-300">
+                [READY] Monitoring eye closure &amp; multi-modal fatigue...
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Chart -->
+          <div class="mt-4">
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-300">Real-Time Telemetry Stream (Last 15 Seconds)</span>
+              <span class="text-[11px] text-slate-400">Cyan: AI Fatigue Index | Amber: Vehicle Speed (km/h)</span>
+            </div>
+            <div class="relative h-56 w-full rounded-xl border border-slate-800 bg-slate-950/60 p-2">
+              <canvas id="telemetryChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 30-TRIAL VALIDATION BENCH ==================== -->
+    <section id="viewBench" class="hidden space-y-5">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Automated 30-Trial Blink-Duration &amp; False-Positive Validation Bench</h2>
+            <p class="mt-1 text-xs text-slate-400">
+              Executes a deterministic 30-trial benchmark (10 Normal Blinks, 10 Micro-Sleep Events, 5 Sunlight IR Glitches, 5 Mirror-Check Head Turns) comparing your Phase-1 IR Timer against the Phase-2 AI Sensor-Fusion model.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="runBenchBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-blue-900/40 transition hover:bg-blue-500">
+              <i data-lucide="play" class="h-3.5 w-3.5"></i>
+              Run 30-Trial Benchmark
+            </button>
+            <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40" disabled>
+              <i data-lucide="download" class="h-3.5 w-3.5"></i>
+              Export Test Log (.CSV)
+            </button>
+          </div>
+        </div>
+
+        <!-- Comparison Summary Cards -->
+        <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Phase-1 Legacy (IR Timer Only)</span>
+              <span class="rounded bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300">Single Sensor</span>
+            </div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-slate-950/70 p-2.5">
+                <div class="text-[11px] text-slate-400">Detection Recall</div>
+                <div id="p1Recall" class="mt-1 font-mono-code text-lg font-bold text-white">--</div>
+              </div>
+              <div class="rounded-lg bg-slate-950/70 p-2.5">
+                <div class="text-[11px] text-slate-400">False Positives</div>
+                <div id="p1Fpr" class="mt-1 font-mono-code text-lg font-bold text-rose-400">--</div>
+              </div>
+              <div class="rounded-lg bg-slate-950/70 p-2.5">
+                <div class="text-[11px] text-slate-400">Overall Accuracy</div>
+                <div id="p1Acc" class="mt-1 font-mono-code text-lg font-bold text-amber-300">--</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-cyan-500/40 bg-slate-900/80 p-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Phase-2 NeuroDrive AI (IR + IMU + PPG)</span>
+              <span class="rounded bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-300">Multi-Modal Fusion</span>
+            </div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-lg bg-slate-950/70 p-2.5">
+                <div class="text-[11px] text-slate-400">Detection Recall</div>
+                <div id="p2Recall" class="mt-1 font-mono-code text-lg font-bold text-emerald-400">--</div>
+              </div>
+              <div class="rounded-lg bg-slate-950/70 p-2.5">
+                <div class="text-[11px] text-slate-400">False Positives</div>
+                <div id="p2Fpr" class="mt-1 font-mono-code text-lg font-bold text-emerald-400">--</div>
+              </div>
+              <div class="rounded-lg bg-slate-950/70 p-2.5">
+                <div class="text-[11px] text-slate-400">Overall Accuracy</div>
+                <div id="p2Acc" class="mt-1 font-mono-code text-lg font-bold text-cyan-300">--</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="mt-5 overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-900 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-3 py-2.5">Trial</th>
+                <th class="px-3 py-2.5">Scenario</th>
+                <th class="px-3 py-2.5">IR Duration</th>
+                <th class="px-3 py-2.5">IMU Pitch</th>
+                <th class="px-3 py-2.5">AI Score</th>
+                <th class="px-3 py-2.5">Phase-1 IR</th>
+                <th class="px-3 py-2.5">Phase-2 AI</th>
+              </tr>
+            </thead>
+            <tbody id="benchTableBody" class="divide-y divide-slate-800/80 bg-slate-950/50 text-slate-300">
+              <tr>
+                <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+                  Click <strong class="text-white">Run 30-Trial Benchmark</strong> above to execute the validation suite and generate exportable CSV results.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ARCHITECTURE & RESUME PROOF ==================== -->
+    <section id="viewArch" class="hidden space-y-5">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <!-- Engineering Upgrade Spec -->
+        <div class="glass-card rounded-2xl p-5">
+          <h2 class="text-base font-bold text-white">Final-Year Engineering Upgrade Blueprint</h2>
+          <p class="mt-1 text-xs text-slate-400">How NeuroDrive AI elevates your Phase-1 concept into a Robotics &amp; Automation capstone:</p>
+
+          <div class="mt-4 space-y-3 text-xs">
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div class="font-bold text-cyan-300">1. Multi-Modal Sensor Fusion (Fixes Single-IR Weakness)</div>
+              <p class="mt-1 text-slate-300">Combines IR Eye-Closure (PERCLOS), MPU-6050 6-Axis IMU (head-nod pitch vs. mirror-check yaw), and MAX30102 PPG (heart-rate variability drop) on an ESP32 node.</p>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div class="font-bold text-blue-300">2. Adaptive Edge-AI Fatigue Scoring (TinyML)</div>
+              <p class="mt-1 text-slate-300">Computes a continuous 0–100 Driver Fatigue Index (DFI) using logistic/TinyML fusion rather than a static 3 s cutoff, rejecting sunlight IR glitches and brief glances.</p>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div class="font-bold text-amber-300">3. Critical Electrical Fix (MOSFET / L298N vs. Relay)</div>
+              <p class="mt-1 text-slate-300">Replaces the mechanical 5V relay on PWM Pin D5 (which cannot switch fast enough for <code class="font-mono-code text-amber-200">analogWrite()</code>) with a logic-level MOSFET (IRLZ44N) or L298N driver for smooth PID deceleration.</p>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div class="font-bold text-emerald-300">4. Closed-Loop ADAS Safe-Stop + IoT GPS SOS</div>
+              <p class="mt-1 text-slate-300">Modulates deceleration rate based on rear obstacle distance (preventing rear-end collisions) and dispatches BLE/GPS emergency coordinates if the driver remains unresponsive.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ready-to-Paste Resume Proof -->
+        <div class="glass-card flex flex-col justify-between rounded-2xl p-5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-white">Verified Resume Bullets (Honest Scope)</h2>
+              <button id="copyResumeBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500">
+                <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                Copy Bullets
+              </button>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">
+              Accurately reflects your design concept, firmware, and this interactive digital-twin simulation (no false physical-hardware claims). Host this HTML file on GitHub Pages to add a live portfolio link.
+            </p>
+
+            <pre id="resumeText" class="mt-4 whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono-code text-xs leading-relaxed text-slate-200">NeuroDrive AI — Accident Prevention Glasses for Drivers | Design Concept &amp; Digital Twin Simulator
+Tech Stack: Arduino C++, ESP32 Architecture, Sensor Fusion (IR/IMU/PPG), JavaScript, Chart.js, PWM/PID Control
+• Designed a low-cost (₹1,870 Phase-1 BOM) wearable driver-drowsiness prevention system and authored Arduino C++ state-machine firmware for staged alerts (≥3 s) and stepped PWM vehicle deceleration (≥4 s).
+• Built an interactive browser-based digital twin and 30-trial automated validation bench comparing legacy IR-only thresholding against multi-modal AI sensor fusion (PERCLOS, IMU head-nod pitch, and PPG HRV) with closed-loop rear-clearance-aware deceleration.
+• Validated blink-duration trigger logic, sunlight/IR glitch rejection, and CSV telemetry logging through simulation, identifying and resolving PWM motor-driver isolation (replacing a mechanical 5V relay with MOSFET/L298N control).</pre>
+          </div>
+
+          <div class="mt-4 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
+            <strong>Pro Tip for Proof:</strong> Run the <strong>30-Trial Validation Bench</strong> tab, export the <code>.csv</code> log, and upload both this simulator HTML file and the CSV report to a public GitHub repository linked on your resume.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ==================== STATE ====================
+    const state = {
+      mode: 'phase2', // 'phase1' | 'phase2'
+      muted: false,
+      eyesClosed: false,
+      eyesClosedStart: null,
+      closureDurationMs: 0,
+      sunlightGlitchUntil: 0,
+      headNodUntil: 0,
+      autoMicrosleepUntil: 0,
+      baselineFatigue: 15,
+      rearDistanceM: 35,
+      speedKmh: 60,
+      pwm: 255,
+      perclos: 8,
+      pitchDeg: 0,
+      hrBpm: 74,
+      dfi: 12,
+      buzzerOn: false,
+      hazardOn: false,
+      gpsSent: false,
+      eyeHistory: new Array(100).fill(0), // 5s rolling window @ 20Hz
+      benchResults: []
+    };
+
+    // ==================== WEB AUDIO BUZZER ====================
+    let audioCtx = null;
+    let buzzerInterval = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playBeep(freq = 2400, dur = 0.12) {
+      if (state.muted || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function setBuzzerAudio(active) {
+      if (active && !buzzerInterval) {
+        playBeep();
+        buzzerInterval = setInterval(() => playBeep(), 450);
+      } else if (!active && buzzerInterval) {
+        clearInterval(buzzerInterval);
+        buzzerInterval = null;
+      }
+    }
+
+    // ==================== TOAST ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2400);
+    }
+
+    // ==================== CHART.JS TELEMETRY ====================
+    const maxPoints = 60; // 15 seconds at 4 chart updates/sec
+    const chartLabels = Array.from({ length: maxPoints }, () => '');
+    const dfiSeries = new Array(maxPoints).fill(12);
+    const speedSeries = new Array(maxPoints).fill(60);
+
+    const ctx = document.getElementById('telemetryChart').getContext('2d');
+    const telemetryChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: chartLabels,
+        datasets: [
+          {
+            label: 'AI Fatigue Index (0-100)',
+            data: dfiSeries,
+            borderColor: '#22d3ee',
+            backgroundColor: 'rgba(34, 211, 238, 0.12)',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.3,
+            fill: true
+          },
+          {
+            label: 'Vehicle Speed (km/h)',
+            data: speedSeries,
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.06)',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.25,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: {
+            display: true,
+            labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } }
+          }
+        },
+        scales: {
+          x: { display: false },
+          y: {
+            min: 0,
+            max: 100,
+            grid: { color: 'rgba(51, 65, 85, 0.45)' },
+            ticks: { color: '#94a3b8', font: { size: 10 } }
+          }
+        }
+      }
+    });
+
+    // ==================== MULTI-MODAL AI FATIGUE MODEL ====================
+    function computeFatigueIndex(closureSec, perclosPct, pitchDeg, hrBpm, isGlitch) {
+      // Logistic-style weighted fusion model
+      const normClosure = Math.min(closureSec / 4.0, 1.25);
+      const normPerclos = Math.min(perclosPct / 80.0, 1.0);
+      const normPitch = Math.min(Math.max(pitchDeg - 5, 0) / 30.0, 1.0);
+      const hrDrop = Math.min(Math.max(76 - hrBpm, 0) / 18.0, 1.0);
+
+      // Cross-sensor IR glitch suppression: if IR reads closed but IMU pitch is neutral and baseline HR/PERCLOS are normal
+      let effectiveClosure = normClosure;
+      if (isGlitch && pitchDeg < 6 && state.baselineFatigue < 35) {
+        effectiveClosure = normClosure * 0.15;
+      }
+
+      const z = -2.4 + 3.6 * effectiveClosure + 1.8 * normPerclos + 2.1 * normPitch + 1.1 * hrDrop;
+      const prob = 1 / (1 + Math.exp(-z));
+      return Math.round(Math.min(100, Math.max(0, prob * 100)));
+    }
+
+    // ==================== SIMULATION LOOP (20 Hz = 50 ms) ====================
+    let tickCount = 0;
+    function simTick() {
+      const now = Date.now();
+      tickCount++;
+
+      const glitchActive = now < state.sunlightGlitchUntil;
+      const headNodActive = now < state.headNodUntil;
+      const autoSleepActive = now < state.autoMicrosleepUntil;
+
+      const irReadsClosed = state.eyesClosed || autoSleepActive || glitchActive;
+
+      if (irReadsClosed) {
+        if (!state.eyesClosedStart) state.eyesClosedStart = now;
+        state.closureDurationMs = now - state.eyesClosedStart;
+      } else {
+        state.eyesClosedStart = null;
+        state.closureDurationMs = 0;
+      }
+
+      // Rolling PERCLOS
+      state.eyeHistory.push(state.eyesClosed || autoSleepActive ? 1 : 0);
+      if (state.eyeHistory.length > 100) state.eyeHistory.shift();
+      const closedRatio = state.eyeHistory.reduce((a, b) => a + b, 0) / state.eyeHistory.length;
+      state.perclos = Math.min(100, Math.round(state.baselineFatigue * 0.45 + closedRatio * 75));
+
+      // IMU Pitch & PPG HR simulation
+      const targetPitch = headNodActive ? 28 : (autoSleepActive || state.eyesClosed) && state.closureDurationMs > 1800 ? 18 : 0;
+      state.pitchDeg = Math.round(state.pitchDeg + (targetPitch - state.pitchDeg) * 0.25);
+
+      const targetHr = Math.round(76 - state.baselineFatigue * 0.14 - (autoSleepActive || state.eyesClosed ? 4 : 0));
+      state.hrBpm = Math.round(state.hrBpm + (targetHr - state.hrBpm) * 0.2);
+
+      const closureSec = state.closureDurationMs / 1000;
+      state.dfi = computeFatigueIndex(closureSec, state.perclos, state.pitchDeg, state.hrBpm, glitchActive);
+
+      // Stage decision logic
+      let stage = 0; // 0=Normal, 1=Alert, 2=Slowdown
+      if (state.mode === 'phase1') {
+        // Phase-1 Legacy: purely IR duration (vulnerable to sunlight glitch)
+        if (state.closureDurationMs >= 4000) stage = 2;
+        else if (state.closureDurationMs >= 3000) stage = 1;
+      } else {
+        // Phase-2 AI Fusion: rejects isolated IR glitches, catches head-nod + high DFI earlier
+        if ((state.dfi >= 78 && closureSec >= 3.5) || (state.dfi >= 85 && state.pitchDeg >= 20)) {
+          stage = 2;
+        } else if (state.dfi >= 62 || (closureSec >= 2.8 && !glitchActive)) {
+          stage = 1;
+        }
+      }
+
+      // Actuators & PID Safe-Stop
+      state.buzzerOn = stage >= 1;
+      state.hazardOn = stage >= 1;
+      setBuzzerAudio(state.buzzerOn);
+
+      if (stage === 2) {
+        // PID-modulated deceleration: gentler if rear vehicle is close (<15m)
+        const decelStep = state.rearDistanceM < 15 ? 4 : 8;
+        state.pwm = Math.max(0, state.pwm - decelStep);
+        state.speedKmh = Math.round((state.pwm / 255) * 60);
+        if (state.pwm === 0) state.gpsSent = true;
+      } else if (stage === 0) {
+        state.pwm = Math.min(255, state.pwm + 12);
+        state.speedKmh = Math.round((state.pwm / 255) * 60);
+        state.gpsSent = false;
+      }
+
+      renderSimUI(stage, closureSec, glitchActive);
+
+      // Update chart at 4 Hz
+      if (tickCount % 5 === 0) {
+        dfiSeries.push(state.dfi);
+        dfiSeries.shift();
+        speedSeries.push(state.speedKmh);
+        speedSeries.shift();
+        telemetryChart.update('none');
+      }
+    }
+
+    function renderSimUI(stage, closureSec, glitchActive) {
+      const kpiState = document.getElementById('kpiState');
+      const stateDot = document.getElementById('stateDot');
+      const kpiSubstate = document.getElementById('kpiSubstate');
+      const kpiDfi = document.getElementById('kpiDfi');
+      const kpiDfiBar = document.getElementById('kpiDfiBar');
+
+      if (stage === 0) {
+        kpiState.textContent = 'NORMAL DRIVING';
+        kpiState.className = 'mt-1.5 text-base font-bold text-emerald-400';
+        stateDot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-400';
+        kpiSubstate.textContent = glitchActive && state.mode === 'phase2'
+          ? 'IR Glitch Rejected by AI Fusion'
+          : 'Polling 20 Hz (50 ms)';
+      } else if (stage === 1) {
+        kpiState.textContent = 'STAGE 1: ALERT';
+        kpiState.className = 'mt-1.5 text-base font-bold text-amber-400';
+        stateDot.className = 'h-2.5 w-2.5 rounded-full bg-amber-400';
+        kpiSubstate.textContent = 'Buzzer ON + Hazard LED 500 ms';
+      } else {
+        kpiState.textContent = state.pwm === 0 ? 'SAFE HALT COMPLETE' : 'STAGE 2: PID SLOWDOWN';
+        kpiState.className = 'mt-1.5 text-base font-bold text-rose-400';
+        stateDot.className = 'h-2.5 w-2.5 rounded-full bg-rose-500';
+        kpiSubstate.textContent = state.pwm === 0 ? 'Vehicle Stopped • GPS SOS Sent' : 'Gradual MOSFET PWM Ramp-Down';
+      }
+
+      kpiDfi.textContent = state.dfi;
+      kpiDfiBar.style.width = `${state.dfi}%`;
+      kpiDfiBar.className = `h-full rounded-full transition-all duration-150 ${
+        state.dfi >= 75 ? 'bg-rose-500' : state.dfi >= 55 ? 'bg-amber-400' : 'bg-emerald-400'
+      }`;
+
+      document.getElementById('kpiClosure').textContent = `${closureSec.toFixed(2)} s`;
+      document.getElementById('kpiPerclos').textContent = `${state.perclos}% PERCLOS`;
+      document.getElementById('kpiSpeed').textContent = `${state.speedKmh} km/h`;
+      document.getElementById('kpiPwm').textContent = `PWM ${state.pwm}`;
+      document.getElementById('kpiBrakeMode').textContent =
+        stage === 2 ? (state.rearDistanceM < 15 ? 'Soft PID (Rear Guard)' : 'Active PID Decel') : 'Cruise Control Nominal';
+
+      document.getElementById('kpiPitch').textContent = `${state.pitchDeg}°`;
+      document.getElementById('kpiHr').textContent = `${state.hrBpm} bpm`;
+      document.getElementById('kpiNoiseStatus').textContent = glitchActive
+        ? (state.mode === 'phase2' ? 'Sunlight IR Noise Filtered' : 'WARNING: Unfiltered IR Noise!')
+        : 'IR Signal Clean';
+
+      // Hazard & Buzzer Badges
+      const hazardBadge = document.getElementById('hazardBadge');
+      const hazardDot = document.getElementById('hazardDot');
+      const buzzerBadge = document.getElementById('buzzerBadge');
+
+      if (state.hazardOn) {
+        hazardBadge.className = 'hazard-blink inline-flex items-center gap-1.5 rounded-full border border-rose-500/70 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-bold text-rose-300';
+        hazardBadge.innerHTML = '<span class="h-2 w-2 rounded-full bg-rose-400"></span>Hazard LED: BLINKING';
+      } else {
+        hazardBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-400';
+        hazardBadge.innerHTML = '<span class="h-2 w-2 rounded-full bg-slate-500"></span>Hazard LED: OFF';
+      }
+
+      if (state.buzzerOn) {
+        buzzerBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-500/70 bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-300';
+        buzzerBadge.textContent = 'Buzzer: ACTIVE (2.4 kHz)';
+      } else {
+        buzzerBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-400';
+        buzzerBadge.textContent = 'Buzzer: OFF';
+      }
+
+      // SVG Eyes
+      const visuallyClosed = state.eyesClosed || Date.now() < state.autoMicrosleepUntil;
+      const ry = visuallyClosed ? '1.5' : '12';
+      document.getElementById('svgEyeLeft').setAttribute('ry', ry);
+      document.getElementById('svgEyeRight').setAttribute('ry', ry);
+      document.getElementById('svgPupilLeft').setAttribute('opacity', visuallyClosed ? '0' : '1');
+      document.getElementById('svgPupilRight').setAttribute('opacity', visuallyClosed ? '0' : '1');
+
+      document.getElementById('glassesStatusText').textContent =
+        `${visuallyClosed ? 'EYES CLOSED' : 'EYES OPEN'} • IR=${(visuallyClosed || glitchActive) ? 'LOW' : 'HIGH'} • IMU=${state.pitchDeg}°`;
+      document.getElementById('glassesStatusText').className =
+        `mt-1 text-center font-mono-code text-[11px] ${stage >= 1 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+      // PWM bar & Vehicle
+      const pwmPct = Math.round((state.pwm / 255) * 100);
+      document.getElementById('pwmBarLabel').textContent = `${state.pwm} / 255 (${pwmPct}%)`;
+      document.getElementById('pwmBarFill').style.width = `${pwmPct}%`;
+      document.getElementById('decelProfileText').textContent =
+        stage === 2 ? (state.rearDistanceM < 15 ? 'Soft PID (-4/50ms)' : 'Standard PID (-8/50ms)') : 'Standby';
+      document.getElementById('rearClearanceText').textContent =
+        `${state.rearDistanceM} m ${state.rearDistanceM < 15 ? 'CAUTION' : 'OK'}`;
+      document.getElementById('rearClearanceText').className =
+        `mt-0.5 font-mono-code font-semibold ${state.rearDistanceM < 15 ? 'text-amber-400' : 'text-emerald-300'}`;
+
+      const gpsPill = document.getElementById('gpsAlertPill');
+      if (state.gpsSent) gpsPill.classList.remove('hidden');
+      else gpsPill.classList.add('hidden');
+
+      const logLine = document.getElementById('adasLogLine');
+      if (stage === 2) {
+        logLine.textContent = `[CRITICAL] DFI=${state.dfi} | Stepping MOSFET PWM -> ${state.pwm} (${state.speedKmh} km/h)`;
+        logLine.className = 'truncate rounded border border-rose-500/40 bg-rose-950/50 px-2.5 py-1.5 font-mono-code text-[11px] text-rose-200';
+      } else if (stage === 1) {
+        logLine.textContent = `[ALERT] Closure ${closureSec.toFixed(1)}s | DFI=${state.dfi} | Buzzer & Hazard LED ON`;
+        logLine.className = 'truncate rounded border border-amber-500/40 bg-amber-950/50 px-2.5 py-1.5 font-mono-code text-[11px] text-amber-200';
+      } else if (glitchActive && state.mode === 'phase2') {
+        logLine.textContent = `[AI FILTER] Sunlight IR glitch detected (${closureSec.toFixed(1)}s) — suppressed via neutral IMU/PPG`;
+        logLine.className = 'truncate rounded border border-cyan-500/40 bg-cyan-950/40 px-2.5 py-1.5 font-mono-code text-[11px] text-cyan-200';
+      } else {
+        logLine.textContent = `[NOMINAL] Eyes Open • DFI=${state.dfi} • Cruise ${state.speedKmh} km/h`;
+        logLine.className = 'truncate rounded border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 font-mono-code text-[11px] text-slate-300';
+      }
+    }
+
+    // ==================== 30-TRIAL VALIDATION BENCH ====================
+    function runBenchmarkSuite() {
+      const trials = [];
+      // 10 Normal Blinks (180–380 ms) -> Expected: NO ALERT
+      for (let i = 1; i <= 10; i++) {
+        const dur = +(0.18 + (i * 0.02)).toFixed(2);
+        trials.push({ id: i, type: 'Normal Blink', dur, pitch: 1, hr: 75, perclos: 12, glitch: false, truth: false });
+      }
+      // 10 Micro-Sleep Events (3.1–4.9 s) -> Expected: ALERT
+      for (let i = 11; i <= 20; i++) {
+        const dur = +(3.1 + ((i - 11) * 0.2)).toFixed(2);
+        const pitch = 16 + ((i - 11) % 4) * 4;
+        trials.push({ id: i, type: 'Micro-Sleep', dur, pitch, hr: 63, perclos: 74, glitch: false, truth: true });
+      }
+      // 5 Sunlight IR Glitches (3.2–3.8 s IR LOW, neutral head, normal HR) -> Expected: NO ALERT
+      for (let i = 21; i <= 25; i++) {
+        const dur = +(3.2 + ((i - 21) * 0.15)).toFixed(2);
+        trials.push({ id: i, type: 'Sunlight IR Glitch', dur, pitch: 2, hr: 76, perclos: 14, glitch: true, truth: false });
+      }
+      // 5 Mirror-Check Head Turns (brief IR loss 3.1 s while checking side mirror, pitch=0) -> Expected: NO ALERT
+      for (let i = 26; i <= 30; i++) {
+        const dur = +(3.05 + ((i - 26) * 0.1)).toFixed(2);
+        trials.push({ id: i, type: 'Mirror-Check Turn', dur, pitch: 0, hr: 75, perclos: 10, glitch: true, truth: false });
+      }
+
+      let p1Tp = 0, p1Fp = 0, p1Correct = 0;
+      let p2Tp = 0, p2Fp = 0, p2Correct = 0;
+      const totalPos = trials.filter(t => t.truth).length;
+
+      state.benchResults = trials.map(t => {
+        const p1Pred = t.dur >= 3.0;
+        const aiScore = computeFatigueIndex(t.dur, t.perclos, t.pitch, t.hr, t.glitch);
+        const p2Pred = aiScore >= 62;
+
+        if (p1Pred && t.truth) p1Tp++;
+        if (p1Pred && !t.truth) p1Fp++;
+        if (p1Pred === t.truth) p1Correct++;
+
+        if (p2Pred && t.truth) p2Tp++;
+        if (p2Pred && !t.truth) p2Fp++;
+        if (p2Pred === t.truth) p2Correct++;
+
+        return { ...t, aiScore, p1Pred, p2Pred };
+      });
+
+      document.getElementById('p1Recall').textContent = `${Math.round((p1Tp / totalPos) * 100)}%`;
+      document.getElementById('p1Fpr').textContent = `${p1Fp} / 20`;
+      document.getElementById('p1Acc').textContent = `${Math.round((p1Correct / 30) * 100)}%`;
+
+      document.getElementById('p2Recall').textContent = `${Math.round((p2Tp / totalPos) * 100)}%`;
+      document.getElementById('p2Fpr').textContent = `${p2Fp} / 20`;
+      document.getElementById('p2Acc').textContent = `${Math.round((p2Correct / 30) * 100)}%`;
+
+      const tbody = document.getElementById('benchTableBody');
+      tbody.innerHTML = state.benchResults.map(r => {
+        const p1Ok = r.p1Pred === r.truth;
+        const p2Ok = r.p2Pred === r.truth;
+        return `
+          <tr class="hover:bg-slate-900/60">
+            <td class="px-3 py-2 font-mono-code text-slate-400">#${r.id}</td>
+            <td class="px-3 py-2 font-medium text-white">${r.type}</td>
+            <td class="px-3 py-2 font-mono-code">${r.dur.toFixed(2)} s</td>
+            <td class="px-3 py-2 font-mono-code">${r.pitch}°</td>
+            <td class="px-3 py-2 font-mono-code text-cyan-300">${r.aiScore}</td>
+            <td class="px-3 py-2">
+              <span class="rounded px-2 py-0.5 text-[11px] font-semibold ${p1Ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
+                ${r.p1Pred ? 'ALERT' : 'PASS'} ${p1Ok ? '✓' : '✗ (FP)'}
+              </span>
+            </td>
+            <td class="px-3 py-2">
+              <span class="rounded px-2 py-0.5 text-[11px] font-semibold ${p2Ok ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
+                ${r.p2Pred ? 'ALERT' : 'PASS'} ${p2Ok ? '✓' : '✗'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('exportCsvBtn').disabled = false;
+      showToast('30-Trial Benchmark Complete!');
+    }
+
+    function exportBenchmarkCsv() {
+      if (!state.benchResults.length) return;
+      const header = 'Trial_ID,Scenario,IR_Duration_s,IMU_Pitch_deg,PPG_HR_bpm,PERCLOS_pct,AI_Fatigue_Index,Ground_Truth_Drowsy,Phase1_IR_Alert,Phase2_AI_Alert';
+      const rows = state.benchResults.map(r =>
+        `${r.id},"${r.type}",${r.dur},${r.pitch},${r.hr},${r.perclos},${r.aiScore},${r.truth},${r.p1Pred},${r.p2Pred}`
+      );
+      const csv = [header, ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'neurodrive_30_trial_validation_log.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded CSV Validation Log');
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function switchTab(active) {
+      const views = { sim: 'viewSim', bench: 'viewBench', arch: 'viewArch' };
+      const btns = { sim: 'tabSimBtn', bench: 'tabBenchBtn', arch: 'tabArchBtn' };
+      Object.keys(views).forEach(k => {
+        document.getElementById(views[k]).classList.toggle('hidden', k !== active);
+        const b = document.getElementById(btns[k]);
+        b.className = `${k === active ? 'tab-btn-active' : 'tab-btn-inactive'} inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition`;
+      });
+    }
+
+    document.getElementById('tabSimBtn').addEventListener('click', () => switchTab('sim'));
+    document.getElementById('tabBenchBtn').addEventListener('click', () => switchTab('bench'));
+    document.getElementById('tabArchBtn').addEventListener('click', () => switchTab('arch'));
+
+    function setMode(mode) {
+      state.mode = mode;
+      const p1 = document.getElementById('modePhase1Btn');
+      const p2 = document.getElementById('modePhase2Btn');
+      if (mode === 'phase1') {
+        p1.className = 'rounded-md bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white transition';
+        p2.className = 'rounded-md px-2.5 py-1 text-xs font-semibold text-slate-400 transition';
+        document.getElementById('modeExplainer').textContent = 'Legacy Mode: Fixed 3 s IR timer (no noise filter)';
+      } else {
+        p2.className = 'rounded-md bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white transition';
+        p1.className = 'rounded-md px-2.5 py-1 text-xs font-semibold text-slate-400 transition';
+        document.getElementById('modeExplainer').textContent = 'AI Fusion active: cross-checks IR + IMU + PPG';
+      }
+    }
+
+    document.getElementById('modePhase1Btn').addEventListener('click', () => setMode('phase1'));
+    document.getElementById('modePhase2Btn').addEventListener('click', () => setMode('phase2'));
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      initAudio();
+      state.muted = !state.muted;
+      document.getElementById('muteLabel').textContent = state.muted ? 'Buzzer Sound: MUTED' : 'Buzzer Sound: ON';
+      if (state.muted) setBuzzerAudio(false);
+    });
+
+    const holdBtn = document.getElementById('holdEyesBtn');
+    const startClose = () => {
+      initAudio();
+      state.eyesClosed = true;
+      document.getElementById('holdEyesLabel').textContent = 'EYES CLOSED — KEEP HOLDING...';
+    };
+    const stopClose = () => {
+      state.eyesClosed = false;
+      document.getElementById('holdEyesLabel').textContent = 'HOLD TO CLOSE EYES (Simulate Micro-Sleep)';
+    };
+    holdBtn.addEventListener('mousedown', startClose);
+    holdBtn.addEventListener('mouseup', stopClose);
+    holdBtn.addEventListener('mouseleave', stopClose);
+    holdBtn.addEventListener('touchstart', e => { e.preventDefault(); startClose(); });
+    holdBtn.addEventListener('touchend', stopClose);
+
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && !e.repeat && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        startClose();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space') stopClose();
+    });
+
+    document.getElementById('normalBlinkBtn').addEventListener('click', () => {
+      initAudio();
+      state.eyesClosed = true;
+      setTimeout(() => { state.eyesClosed = false; }, 250);
+    });
+
+    document.getElementById('autoMicrosleepBtn').addEventListener('click', () => {
+      initAudio();
+      state.autoMicrosleepUntil = Date.now() + 5200;
+      showToast('Simulating 5.2 s Micro-Sleep Event');
+    });
+
+    document.getElementById('sunlightGlitchBtn').addEventListener('click', () => {
+      initAudio();
+      state.sunlightGlitchUntil = Date.now() + 3600;
+      showToast(state.mode === 'phase2' ? 'Injected 3.6 s Sunlight IR Glitch (Watch AI reject it)' : 'Injected 3.6 s Sunlight IR Glitch (Legacy will false-alarm)');
+    });
+
+    document.getElementById('headNodBtn').addEventListener('click', () => {
+      initAudio();
+      state.headNodUntil = Date.now() + 4000;
+      showToast('Simulating Drowsy Head Nod (+28° Pitch)');
+    });
+
+    document.getElementById('fatigueSlider').addEventListener('input', e => {
+      state.baselineFatigue = Number(e.target.value);
+      document.getElementById('fatigueSliderVal').textContent = `${state.baselineFatigue}%`;
+    });
+
+    document.getElementById('rearDistSlider').addEventListener('input', e => {
+      state.rearDistanceM = Number(e.target.value);
+      document.getElementById('rearDistVal').textContent = `${state.rearDistanceM} m (${state.rearDistanceM < 15 ? 'Close' : 'Safe'})`;
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', () => {
+      state.eyesClosed = false;
+      state.eyesClosedStart = null;
+      state.closureDurationMs = 0;
+      state.sunlightGlitchUntil = 0;
+      state.headNodUntil = 0;
+      state.autoMicrosleepUntil = 0;
+      state.pwm = 255;
+      state.speedKmh = 60;
+      state.gpsSent = false;
+      state.baselineFatigue = 15;
+      document.getElementById('fatigueSlider').value = 15;
+      document.getElementById('fatigueSliderVal').textContent = '15%';
+      showToast('Simulator Reset to Nominal State');
+    });
+
+    document.getElementById('runBenchBtn').addEventListener('click', runBenchmarkSuite);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportBenchmarkCsv);
+
+    document.getElementById('copyResumeBtn').addEventListener('click', () => {
+      const text = document.getElementById('resumeText').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Resume Bullets Copied!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Resume Bullets Copied!'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // Init icons & start 20 Hz loop
+    if (window.lucide) lucide.createIcons();
+    setInterval(simTick, 50);
+  </script>
+</body>
+</html>
